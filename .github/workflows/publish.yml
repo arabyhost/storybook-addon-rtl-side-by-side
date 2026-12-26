@@ -1,0 +1,33 @@
+# A version tag such as 1.0.0 builds the package here and stages it on npm.
+#
+# npm knows this repository and this file as the package's trusted publisher, so no token is stored anywhere, and
+# every version carries a signed statement of the commit it was built from. The version goes live only when a
+# maintainer approves it on npmjs.com with a second factor.
+name: Publish
+
+on:
+  push:
+    tags: ['*.*.*']
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: npm install -g npm@latest
+      - run: npm ci
+      - name: The tag is the version in package.json
+        run: test "$GITHUB_REF_NAME" = "$(node -p 'require("./package.json").version')"
+      - run: npm test
+      - run: npm run build
+      - run: npm run types
+      - run: npm stage publish --access public --ignore-scripts

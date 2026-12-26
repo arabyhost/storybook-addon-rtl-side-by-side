@@ -1,0 +1,29 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Finds out when a new Storybook or a new browser changes something.
+    - cron: '40 6 * * 3'
+
+permissions:
+  contents: read
+
+jobs:
+  storybook:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      # Without the lock file, so that the newest versions are the ones tested.
+      - run: npm install --no-package-lock --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: npm run types
+      - run: npm run build-storybook
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:storybook
