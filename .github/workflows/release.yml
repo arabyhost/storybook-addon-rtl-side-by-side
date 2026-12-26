@@ -1,0 +1,31 @@
+# A version tag such as 1.0.0 builds the addon here and attaches the npm package to a GitHub release,
+# so the file on npm can be compared with the one built from the tag.
+name: Release
+
+on:
+  push:
+    tags: ['*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci
+      - name: The tag is the version in package.json
+        run: test "$GITHUB_REF_NAME" = "$(node -p 'require("./package.json").version')"
+      - run: npm test
+      - run: npm run build
+      - run: npm run types
+      - run: npm pack --ignore-scripts
+      - run: sha256sum ./*.tgz
+      - run: gh release create "$GITHUB_REF_NAME" ./*.tgz --title "$GITHUB_REF_NAME" --notes "What changed is in CHANGELOG.md. The attached file is the npm package, built by this repository's workflow from this tag."
+        env:
+          GH_TOKEN: ${{ github.token }}
